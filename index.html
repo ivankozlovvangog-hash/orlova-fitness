@@ -677,16 +677,7 @@
         <div class="select-pill" data-val="" onclick="selectPill('taskTagSelect', this)">Без тега</div>
       </div>
     </div>
-    <div class="form-group">
-      <label class="form-label">Приоритет</label>
-      <div class="chip-select" id="taskPrioritySelect">
-        <div class="select-pill selected" data-val="normal" onclick="selectPill('taskPrioritySelect', this)">Обычный</div>
-        <div class="select-pill" data-val="high" onclick="selectPill('taskPrioritySelect', this)">🔴 Высокий</div>
-        <div class="select-pill" data-val="medium" onclick="selectPill('taskPrioritySelect', this)">🟠 Средний</div>
-        <div class="select-pill" data-val="low" onclick="selectPill('taskPrioritySelect', this)">🔵 Низкий</div>
-      </div>
-    </div>
-    <div class="form-group">
+       <div class="form-group">
       <label class="form-label">🏋️‍♂️ План тренировки (подходы / веса)</label>
       <textarea class="form-textarea" id="taskPlan" placeholder="1. Приседания 4х12 (40 кг)&#10;2. Румынская тяга 4х12 (35 кг)"></textarea>
     </div>
@@ -916,8 +907,7 @@
       document.getElementById('taskPlan').value = t.plan || '';
       document.getElementById('taskNotes').value = t.notes || '';
       setPillValue('taskTagSelect', t.tag || '');
-      setPillValue('taskPrioritySelect', t.priority || 'normal');
-      document.getElementById('deleteTaskBtn').style.display = 'inline-flex';
+           document.getElementById('deleteTaskBtn').style.display = 'inline-flex';
       document.getElementById('saveTaskBtn').style.gridColumn = 'span 1';
     } else {
       document.getElementById('taskModalTitle').textContent = 'Новая тренировка / задача';
@@ -928,8 +918,7 @@
       document.getElementById('taskPlan').value = '';
       document.getElementById('taskNotes').value = '';
       setPillValue('taskTagSelect', '#тренировка');
-      setPillValue('taskPrioritySelect', 'normal');
-      document.getElementById('deleteTaskBtn').style.display = 'none';
+           document.getElementById('deleteTaskBtn').style.display = 'none';
       document.getElementById('saveTaskBtn').style.gridColumn = 'span 2';
     }
     document.getElementById('taskModal').classList.add('open');
@@ -951,8 +940,7 @@ function saveTask() {
       time: document.getElementById('taskTime').value,
       clientId,
       tag,
-      priority: getPillValue('taskPrioritySelect'),
-      plan: document.getElementById('taskPlan').value,
+           plan: document.getElementById('taskPlan').value,
       notes: document.getElementById('taskNotes').value,
       done: id ? (state.tasks.find(x => x.id === id)?.done || false) : false
     };
