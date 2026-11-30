@@ -519,8 +519,7 @@
     <div class="header-top">
       <h1 class="page-title" id="headerTitle">Сегодня</h1>
       <div class="header-actions">
-        <button class="pill-btn" onclick="openTemplatesModal()">⚡ Шаблон</button>
-        <button class="pill-btn" onclick="toggleTheme()" id="themeBtn">🌓</button>
+              <button class="pill-btn" onclick="toggleTheme()" id="themeBtn">🌓</button>
       </div>
     </div>
   </header>
@@ -846,7 +845,7 @@
 
     const container = document.getElementById('tasksList');
     if (!filtered.length) {
-      container.innerHTML = `<div class="empty-state">Тренировок пока нет. Добавьте тренировку в карточке клиента или выберите <strong>⚡ Шаблон</strong>.</div>`;
+     container.innerHTML = `<div class="empty-state">Тренировок пока нет. Откройте вкладку <strong>«Клиенты»</strong>, чтобы запланировать занятие.</div>`;
       return;
     }
 
