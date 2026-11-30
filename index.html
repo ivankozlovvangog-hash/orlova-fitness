@@ -651,11 +651,7 @@
       <button class="close-btn" onclick="closeModal('taskModal')">✕</button>
     </div>
     <input type="hidden" id="taskId">
-    <div class="form-group">
-      <label class="form-label">Название</label>
-      <input type="text" class="form-input" id="taskTitle" placeholder="Например: Силовая (ноги и ягодицы)">
-    </div>
-    <div class="row-2">
+       <div class="row-2">
       <div class="form-group">
         <label class="form-label">Дата</label>
         <input type="date" class="form-input" id="taskDate">
@@ -944,17 +940,22 @@
     document.getElementById('taskModal').classList.add('open');
   }
 
-  function saveTask() {
-    const title = document.getElementById('taskTitle').value.trim();
-    if (!title) return alert('Введите название задачи или тренировки');
+function saveTask() {
     const id = document.getElementById('taskId').value;
+    const clientId = document.getElementById('taskClient').value;
+    const tag = getPillValue('taskTagSelect');
+    const client = state.clients.find(c => c.id === clientId);
+    
+    // Автоматически формируем заголовок из тега или имени клиента для списков
+    const autoTitle = tag ? tag.replace('#', '').replace(/^./, s => s.toUpperCase()) : (client ? `Занятие: ${client.name}` : 'Тренировка');
+
     const data = {
       id: id || Date.now().toString(),
-      title,
+      title: autoTitle,
       date: document.getElementById('taskDate').value,
       time: document.getElementById('taskTime').value,
-      clientId: document.getElementById('taskClient').value,
-      tag: getPillValue('taskTagSelect'),
+      clientId,
+      tag,
       priority: getPillValue('taskPrioritySelect'),
       plan: document.getElementById('taskPlan').value,
       notes: document.getElementById('taskNotes').value,
@@ -1104,8 +1105,7 @@
   function applyTemplate(title, tag, plan) {
     closeModal('templatesModal');
     openTaskModal();
-    document.getElementById('taskTitle').value = title;
-    setPillValue('taskTagSelect', tag);
+      setPillValue('taskTagSelect', tag);
     document.getElementById('taskPlan').value = plan;
   }
 
