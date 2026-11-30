@@ -464,6 +464,50 @@
   }
   .guide-list li { margin-bottom: 6px; }
 
+   .format-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .format-tab {
+    background: var(--card);
+    border: 0.5px solid var(--border);
+    color: var(--text-sec);
+    padding: 7px 6px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+  }
+  .format-tab.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .format-select-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .format-pill {
+    background: var(--card);
+    border: 0.5px solid var(--border);
+    color: var(--text);
+    padding: 10px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+  }
+  .format-pill.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
   .client-workouts-box {
     margin-top: 16px;
     padding-top: 14px;
@@ -531,6 +575,11 @@
           <div class="stat-top"><span class="stat-icon">📅</span><span class="stat-count" id="count-today">0</span></div>
           <div class="stat-label">Сегодня</div>
         </div>
+         <div class="format-tabs" id="taskFormatTabs">
+        <button class="format-tab active" data-fmt="all" onclick="setTaskFormat('all')">Все</button>
+        <button class="format-tab" data-fmt="offline" onclick="setTaskFormat('offline')">🏋️‍♂️ Офлайн</button>
+        <button class="format-tab" data-fmt="online" onclick="setTaskFormat('online')">📱 Онлайн</button>
+      </div>
         <div class="stat-card" data-filter="week" onclick="setFilter('week')">
           <div class="stat-top"><span class="stat-icon">🗓</span><span class="stat-count" id="count-week">0</span></div>
           <div class="stat-label">7 дней</div>
@@ -546,6 +595,11 @@
     <section id="view-clients" class="view">
       <div style="margin-bottom: 12px;">
         <button class="btn btn-primary btn-full" onclick="openClientModal()">＋ Добавить клиента</button>
+      </div>
+        <div class="format-tabs" id="clientFormatTabs">
+        <button class="format-tab active" data-fmt="all" onclick="setClientFormat('all')">Все</button>
+        <button class="format-tab" data-fmt="offline" onclick="setClientFormat('offline')">🏋️‍♂️ Офлайн</button>
+        <button class="format-tab" data-fmt="online" onclick="setClientFormat('online')">📱 Онлайн</button>
       </div>
       <div id="clientsList"></div>
     </section>
@@ -679,6 +733,20 @@
       <label class="form-label">Имя и фамилия</label>
       <input type="text" class="form-input" id="clientName" placeholder="Анна Смирнова">
     </div>
+        <div class="form-group">
+      <label class="form-label">Формат занятия</label>
+      <div class="format-select-row" id="taskFormatSelect">
+        <div class="format-pill active" data-val="offline" onclick="selectFormat('taskFormatSelect', 'offline')">🏋️‍♂️ Офлайн</div>
+        <div class="format-pill" data-val="online" onclick="selectFormat('taskFormatSelect', 'online')">📱 Онлайн</div>
+      </div>
+    </div>
+     <div class="form-group">
+      <label class="form-label">Формат ведения</label>
+      <div class="format-select-row" id="clientFormatSelect">
+        <div class="format-pill active" data-val="offline" onclick="selectFormat('clientFormatSelect', 'offline')">🏋️‍♂️ Офлайн (зал)</div>
+        <div class="format-pill" data-val="online" onclick="selectFormat('clientFormatSelect', 'online')">📱 Онлайн</div>
+      </div>
+    </div>
     <div class="row-2">
       <div class="form-group">
         <label class="form-label">Проведено занятий</label>
@@ -764,6 +832,30 @@
   let currentFilter = 'today';
   let returnToClientId = null;
 
+    let currentTaskFormat = 'all';
+  let currentClientFormat = 'all';
+
+  function setTaskFormat(fmt) {
+    currentTaskFormat = fmt;
+    document.querySelectorAll('#taskFormatTabs .format-tab').forEach(b => b.classList.toggle('active', b.dataset.fmt === fmt));
+    renderTasks();
+  }
+
+  function setClientFormat(fmt) {
+    currentClientFormat = fmt;
+    document.querySelectorAll('#clientFormatTabs .format-tab').forEach(b => b.classList.toggle('active', b.dataset.fmt === fmt));
+    renderClients();
+  }
+
+  function selectFormat(groupId, val) {
+    document.querySelectorAll(`#${groupId} .format-pill`).forEach(p => p.classList.toggle('active', p.dataset.val === val));
+  }
+
+  function getSelectedFormat(groupId) {
+    return document.querySelector(`#${groupId} .format-pill.active`)?.dataset.val || 'offline';
+  }
+
+
   function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('fittick_ios_data_v1');
     if (raw) {
@@ -841,6 +933,10 @@
       return true;
     });
 
+      if (currentTaskFormat !== 'all') {
+      filtered = filtered.filter(t => (t.format || 'offline') === currentTaskFormat);
+    }
+
     filtered.sort((a, b) => (a.done - b.done) || (a.date || '9999').localeCompare(b.date || '9999') || (a.time || '99:99').localeCompare(b.time || '99:99'));
 
     const container = document.getElementById('tasksList');
@@ -849,9 +945,13 @@
       return;
     }
 
-    container.innerHTML = filtered.map(t => {
+     container.innerHTML = filtered.map(t => {
       const client = state.clients.find(c => c.id === t.clientId);
       const displayTitle = client ? client.name : (t.title || 'Тренировка');
+      // ДОБАВИТЬ ЭТУ ПЕРЕМЕННУЮ:
+      const fmtBadge = (t.format || 'offline') === 'online'
+        ? `<span class="badge" style="background:rgba(0,122,255,0.12); color:var(--blue);">📱 Онлайн</span>`
+        : `<span class="badge">🏋️‍♂️ Зал</span>`;
       const planHtml = t.plan && t.plan.trim()
         ? `<div class="task-plan-preview">${escapeHtml(t.plan.trim())}</div>`
         : '';
@@ -862,6 +962,7 @@
           <div class="task-body" onclick="openTaskModal('${t.id}', null)">
             <div class="task-title">${escapeHtml(displayTitle)}</div>
             <div class="task-meta">
+              ${fmtBadge}
               ${t.date ? `<span>📅 ${t.date}</span>` : ''}
               ${t.time ? `<span>⏰ ${t.time}</span>` : ''}
               ${client ? `<span class="badge accent">${client.used}/${client.total} трен.</span>` : ''}
@@ -871,7 +972,6 @@
         </div>
       `;
     }).join('');
-  }
 
   function toggleTaskDone(id) {
     const t = state.tasks.find(x => x.id === id);
@@ -888,7 +988,7 @@
     renderTasks();
   }
 
-  function openTaskModal(id = null, fromClientId = null) {
+   function openTaskModal(id = null, fromClientId = null) {
     returnToClientId = fromClientId;
     const select = document.getElementById('taskClient');
     select.innerHTML = '<option value="">Без привязки к клиенту</option>' +
@@ -903,6 +1003,7 @@
       document.getElementById('taskDate').value = t.date || '';
       document.getElementById('taskTime').value = t.time || '';
       document.getElementById('taskClient').value = t.clientId || '';
+      selectFormat('taskFormatSelect', t.format || 'offline');
       document.getElementById('taskPlan').value = t.plan || '';
       document.getElementById('taskNotes').value = t.notes || '';
       document.getElementById('deleteTaskBtn').style.display = 'inline-flex';
@@ -914,6 +1015,8 @@
       document.getElementById('taskDate').value = todayStr();
       document.getElementById('taskTime').value = '';
       document.getElementById('taskClient').value = fromClientId || '';
+      const preClient = fromClientId ? state.clients.find(c => c.id === fromClientId) : null;
+      selectFormat('taskFormatSelect', preClient ? (preClient.format || 'offline') : 'offline');
       document.getElementById('taskPlan').value = '';
       document.getElementById('taskNotes').value = '';
       document.getElementById('deleteTaskBtn').style.display = 'none';
@@ -939,7 +1042,7 @@
     repeatWorkoutById(id, returnToClientId);
   }
 
-  function saveTask() {
+    function saveTask() {
     const id = document.getElementById('taskId').value;
     const clientId = document.getElementById('taskClient').value;
     const client = state.clients.find(c => c.id === clientId);
@@ -952,6 +1055,7 @@
       date: document.getElementById('taskDate').value,
       time: document.getElementById('taskTime').value,
       clientId,
+      format: getSelectedFormat('taskFormatSelect'),
       cycle: existingTask ? (existingTask.cycle || (client ? (client.cycle || 1) : 1)) : (client ? (client.cycle || 1) : 1),
       plan: document.getElementById('taskPlan').value,
       notes: document.getElementById('taskNotes').value,
@@ -976,6 +1080,7 @@
     }
   }
 
+
   function deleteTask() {
     const id = document.getElementById('taskId').value;
     state.tasks = state.tasks.filter(x => x.id !== id);
@@ -990,16 +1095,23 @@
     }
   }
 
-  function renderClients() {
+ function renderClients() {
     const container = document.getElementById('clientsList');
-    if (!state.clients.length) {
-      container.innerHTML = `<div class="empty-state">Список клиентов пуст. Добавьте первого подопечного!</div>`;
+    let list = state.clients;
+    if (currentClientFormat !== 'all') {
+      list = list.filter(c => (c.format || 'offline') === currentClientFormat);
+    }
+
+    if (!list.length) {
+      container.innerHTML = `<div class="empty-state">Клиентов в этом списке пока нет.</div>`;
       return;
     }
-    container.innerHTML = state.clients.map(c => {
+
+    container.innerHTML = list.map(c => {
       const pct = Math.min(100, Math.round((c.used / Math.max(1, c.total)) * 100));
       const left = c.total - c.used;
       const cycle = c.cycle || 1;
+      const fmtIcon = (c.format || 'offline') === 'online' ? '📱' : '🏋️‍♂️';
 
       let badgeStyle = '';
       let statusText = `${c.used} / ${c.total} трен.`;
@@ -1014,7 +1126,7 @@
       return `
         <div class="client-card" onclick="openClientModal('${c.id}')">
           <div class="client-header">
-            <span class="client-name">${escapeHtml(c.name)} <span style="font-size:12px; color:var(--text-sec); font-weight:500;">• Блок #${cycle}</span></span>
+            <span class="client-name">${fmtIcon} ${escapeHtml(c.name)} <span style="font-size:12px; color:var(--text-sec); font-weight:500;">• Блок #${cycle}</span></span>
             <span class="client-sub" style="${badgeStyle}">${statusText}</span>
           </div>
           <div class="client-info">${escapeHtml(c.notes || 'Нет заметок по целям и особенностям')}</div>
@@ -1023,8 +1135,7 @@
       `;
     }).join('');
   }
-
-  function openClientModal(id = null) {
+ function openClientModal(id = null) {
     const workoutsSection = document.getElementById('clientWorkoutsSection');
     const renewBox = document.getElementById('renewSubBox');
     if (id) {
@@ -1032,6 +1143,7 @@
       document.getElementById('clientModalTitle').textContent = 'Карточка клиента';
       document.getElementById('clientId').value = c.id;
       document.getElementById('clientName').value = c.name;
+      selectFormat('clientFormatSelect', c.format || 'offline');
       document.getElementById('clientUsed').value = c.used;
       document.getElementById('clientTotal').value = c.total;
       document.getElementById('clientNotes').value = c.notes || '';
@@ -1046,6 +1158,7 @@
       document.getElementById('clientModalTitle').textContent = 'Новый клиент';
       document.getElementById('clientId').value = '';
       document.getElementById('clientName').value = '';
+      selectFormat('clientFormatSelect', 'offline');
       document.getElementById('clientUsed').value = 0;
       document.getElementById('clientTotal').value = 12;
       document.getElementById('clientNotes').value = '';
@@ -1057,7 +1170,6 @@
     }
     document.getElementById('clientModal').classList.add('open');
   }
-
   function startNewSubscription() {
     const id = document.getElementById('clientId').value;
     const c = state.clients.find(x => x.id === id);
@@ -1145,7 +1257,7 @@
     openTaskModal(taskId, clientId);
   }
 
-  function saveClient() {
+ function saveClient() {
     const name = document.getElementById('clientName').value.trim();
     if (!name) return alert('Введите имя клиента');
     const id = document.getElementById('clientId').value;
@@ -1153,6 +1265,7 @@
     const data = {
       id: id || Date.now().toString(),
       name,
+      format: getSelectedFormat('clientFormatSelect'),
       used: parseInt(document.getElementById('clientUsed').value || '0', 10),
       total: parseInt(document.getElementById('clientTotal').value || '12', 10),
       cycle: existing ? (existing.cycle || 1) : 1,
@@ -1168,7 +1281,6 @@
     closeModal('clientModal');
     renderClients();
   }
-
   function deleteClient() {
     const id = document.getElementById('clientId').value;
     state.clients = state.clients.filter(x => x.id !== id);
