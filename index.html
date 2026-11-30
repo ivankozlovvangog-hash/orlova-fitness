@@ -913,7 +913,6 @@
       const t = state.tasks.find(x => x.id === id);
       document.getElementById('taskModalTitle').textContent = 'Редактировать задачу';
       document.getElementById('taskId').value = t.id;
-      document.getElementById('taskTitle').value = t.title;
       document.getElementById('taskDate').value = t.date || '';
       document.getElementById('taskTime').value = t.time || '';
       document.getElementById('taskClient').value = t.clientId || '';
@@ -926,7 +925,6 @@
     } else {
       document.getElementById('taskModalTitle').textContent = 'Новая тренировка / задача';
       document.getElementById('taskId').value = '';
-      document.getElementById('taskTitle').value = '';
       document.getElementById('taskDate').value = currentFilter === 'inbox' ? '' : todayStr();
       document.getElementById('taskTime').value = '';
       document.getElementById('taskClient').value = '';
