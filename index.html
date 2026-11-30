@@ -147,21 +147,21 @@
   .view { display: none; }
   .view.active { display: block; }
 
-  /* Smart Lists Grid */
-  .stats-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-  .stat-card {
-    background: var(--card);
-    border-radius: 14px;
-    padding: 12px 14px;
-    box-shadow: var(--shadow);
-    cursor: pointer;
-    border: 1.5px solid transparent;
-  }
+/* Smart Lists Grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.stat-card {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 10px 10px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  border: 1.5px solid transparent;
+}
   .stat-card:active { transform: scale(0.98); }
   .stat-card.active { border-color: var(--accent); }
   .stat-top {
@@ -522,10 +522,6 @@
         <div class="stat-card" data-filter="week" onclick="setFilter('week')">
           <div class="stat-top"><span class="stat-icon">🗓</span><span class="stat-count" id="count-week">0</span></div>
           <div class="stat-label">7 дней</div>
-        </div>
-        <div class="stat-card" data-filter="inbox" onclick="setFilter('inbox')">
-          <div class="stat-top"><span class="stat-icon">📥</span><span class="stat-count" id="count-inbox">0</span></div>
-          <div class="stat-label">Входящие</div>
         </div>
         <div class="stat-card" data-filter="all" onclick="setFilter('all')">
           <div class="stat-top"><span class="stat-icon">📋</span><span class="stat-count" id="count-all">0</span></div>
