@@ -575,12 +575,7 @@
           <div class="stat-top"><span class="stat-icon">📅</span><span class="stat-count" id="count-today">0</span></div>
           <div class="stat-label">Сегодня</div>
         </div>
-         <div class="format-tabs" id="taskFormatTabs">
-        <button class="format-tab active" data-fmt="all" onclick="setTaskFormat('all')">Все</button>
-        <button class="format-tab" data-fmt="offline" onclick="setTaskFormat('offline')">🏋️‍♂️ Офлайн</button>
-        <button class="format-tab" data-fmt="online" onclick="setTaskFormat('online')">📱 Онлайн</button>
-      </div>
-        <div class="stat-card" data-filter="week" onclick="setFilter('week')">
+                <div class="stat-card" data-filter="week" onclick="setFilter('week')">
           <div class="stat-top"><span class="stat-icon">🗓</span><span class="stat-count" id="count-week">0</span></div>
           <div class="stat-label">7 дней</div>
         </div>
@@ -588,6 +583,11 @@
           <div class="stat-top"><span class="stat-icon">📋</span><span class="stat-count" id="count-all">0</span></div>
           <div class="stat-label">Все</div>
         </div>
+      </div>
+       <div class="format-tabs" id="taskFormatTabs">
+        <button class="format-tab active" data-fmt="all" onclick="setTaskFormat('all')">Все</button>
+        <button class="format-tab" data-fmt="offline" onclick="setTaskFormat('offline')">🏋️‍♂️ Офлайн</button>
+        <button class="format-tab" data-fmt="online" onclick="setTaskFormat('online')">📱 Онлайн</button>
       </div>
       <div id="tasksList"></div>
     </section>
@@ -702,6 +702,13 @@
         <option value="">Без привязки к клиенту</option>
       </select>
     </div>
+       <div class="form-group">
+      <label class="form-label">Формат занятия</label>
+      <div class="format-select-row" id="taskFormatSelect">
+        <div class="format-pill active" data-val="offline" onclick="selectFormat('taskFormatSelect', 'offline')">🏋️‍♂️ Офлайн</div>
+        <div class="format-pill" data-val="online" onclick="selectFormat('taskFormatSelect', 'online')">📱 Онлайн</div>
+      </div>
+    </div>
     <div class="form-group">
       <label class="form-label">🏋️‍♂️ План тренировки (подходы / веса)</label>
       <textarea class="form-textarea" id="taskPlan" placeholder="1. Приседания 4х12 (40 кг)&#10;2. Румынская тяга 4х12 (35 кг)"></textarea>
@@ -733,14 +740,7 @@
       <label class="form-label">Имя и фамилия</label>
       <input type="text" class="form-input" id="clientName" placeholder="Анна Смирнова">
     </div>
-        <div class="form-group">
-      <label class="form-label">Формат занятия</label>
-      <div class="format-select-row" id="taskFormatSelect">
-        <div class="format-pill active" data-val="offline" onclick="selectFormat('taskFormatSelect', 'offline')">🏋️‍♂️ Офлайн</div>
-        <div class="format-pill" data-val="online" onclick="selectFormat('taskFormatSelect', 'online')">📱 Онлайн</div>
-      </div>
-    </div>
-     <div class="form-group">
+          <div class="form-group">
       <label class="form-label">Формат ведения</label>
       <div class="format-select-row" id="clientFormatSelect">
         <div class="format-pill active" data-val="offline" onclick="selectFormat('clientFormatSelect', 'offline')">🏋️‍♂️ Офлайн (зал)</div>
@@ -972,7 +972,7 @@
         </div>
       `;
     }).join('');
-
+  }
   function toggleTaskDone(id) {
     const t = state.tasks.find(x => x.id === id);
     if (!t) return;
