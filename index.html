@@ -560,7 +560,6 @@
       <div class="tags-wrap" id="tagFilters">
         <div class="tag-chip active" data-tag="all" onclick="setTagFilter('all')">Все теги</div>
         <div class="tag-chip" data-tag="#тренировка" onclick="setTagFilter('#тренировка')">#тренировка</div>
-        <div class="tag-chip" data-tag="#питание" onclick="setTagFilter('#питание')">#питание</div>
         <div class="tag-chip" data-tag="#замеры" onclick="setTagFilter('#замеры')">#замеры</div>
         <div class="tag-chip" data-tag="#онлайн" onclick="setTagFilter('#онлайн')">#онлайн</div>
         <div class="tag-chip" data-tag="#оплата" onclick="setTagFilter('#оплата')">#оплата</div>
@@ -597,7 +596,7 @@
 
       <div class="section-card">
         <h2 class="section-title">⏱ Режим фокуса (Помодоро)</h2>
-        <p style="font-size: 14px; color: var(--text-sec); margin: 0 0 12px;">Для составления программ тренировок и расчетов КБЖУ</p>
+       <p style="font-size: 14px; color: var(--text-sec); margin: 0 0 12px;">Для составления программ тренировок</p>
         <button class="btn btn-sec btn-full" onclick="setTimer(1500, 'Фокус 25 мин')">Установить 25 минут</button>
       </div>
     </section>
@@ -676,7 +675,6 @@
       <label class="form-label">Тег</label>
       <div class="chip-select" id="taskTagSelect">
         <div class="select-pill selected" data-val="#тренировка" onclick="selectPill('taskTagSelect', this)">#тренировка</div>
-        <div class="select-pill" data-val="#питание" onclick="selectPill('taskTagSelect', this)">#питание</div>
         <div class="select-pill" data-val="#замеры" onclick="selectPill('taskTagSelect', this)">#замеры</div>
         <div class="select-pill" data-val="#онлайн" onclick="selectPill('taskTagSelect', this)">#онлайн</div>
         <div class="select-pill" data-val="#оплата" onclick="selectPill('taskTagSelect', this)">#оплата</div>
@@ -730,8 +728,8 @@
       </div>
     </div>
     <div class="form-group">
-      <label class="form-label">Цель, травмы, норма КБЖУ</label>
-      <textarea class="form-textarea" id="clientNotes" placeholder="Цель: снижение веса. КБЖУ: 1650 ккал (Б 120 / Ж 55 / У 170)."></textarea>
+      <label class="form-label">Цель, травмы, особенности</label>
+      <textarea class="form-textarea" id="clientNotes" placeholder="Цель: снижение веса, укрепление спины. Особенности и ограничения..."></textarea>
     </div>
 
     <div class="btn-row" style="margin-top: 16px;">
@@ -772,10 +770,7 @@
       <button class="btn btn-sec" style="justify-content:flex-start; text-align:left;" onclick="applyTemplate('Контрольные замеры и фотоотчет', '#замеры', 'Вес натощак, обхват груди, талии, живота, бедер + фото в 3 ракурсах.')">
         📏 Контрольные замеры и фотоотчет
       </button>
-      <button class="btn btn-sec" style="justify-content:flex-start; text-align:left;" onclick="applyTemplate('Разбор дневника питания и корректировка КБЖУ', '#питание', 'Проверить норму белка, клетчатки, водный баланс и дефицит/профицит.')">
-        🥗 Разбор дневника питания (КБЖУ)
-      </button>
-    </div>
+         </div>
   </div>
 </div>
 
@@ -998,7 +993,7 @@
             <span class="client-name">${escapeHtml(c.name)}</span>
             <span class="client-sub">${c.used} / ${c.total} трен.</span>
           </div>
-          <div class="client-info">${escapeHtml(c.notes || 'Нет заметок по КБЖУ и целям')}</div>
+         <div class="client-info">${escapeHtml(c.notes || 'Нет заметок по целям и особенностям')}</div>
           <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
         </div>
       `;
