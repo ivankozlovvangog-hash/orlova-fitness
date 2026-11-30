@@ -927,6 +927,7 @@ function saveTask() {
       date: document.getElementById('taskDate').value,
       time: document.getElementById('taskTime').value,
       clientId,
+      cycle: id ? (state.tasks.find(x => x.id === id)?.cycle || (client ? (client.cycle || 1) : 1)) : (client ? (client.cycle || 1) : 1),
       plan: document.getElementById('taskPlan').value,
       notes: document.getElementById('taskNotes').value,
       done: id ? (state.tasks.find(x => x.id === id)?.done || false) : false
