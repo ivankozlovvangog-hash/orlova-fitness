@@ -701,9 +701,20 @@
       <textarea class="form-textarea" id="clientNotes" placeholder="Цель: снижение веса, укрепление спины. Особенности и ограничения..."></textarea>
     </div>
 
-    <div class="btn-row" style="margin-top: 16px;">
+  <div class="btn-row" style="margin-top: 16px;">
       <button class="btn btn-danger" id="deleteClientBtn" onclick="deleteClient()" style="display:none;">Удалить</button>
       <button class="btn btn-primary" style="grid-column: span 2;" id="saveClientBtn" onclick="saveClient()">Сохранить клиента</button>
+    </div>
+
+    <!-- НОВЫЙ БЛОК ПРОДЛЕНИЯ АБОНЕМЕНТА -->
+    <div id="renewSubBox" style="display:none; margin-top: 14px; padding: 12px; background: var(--card); border: 0.5px solid var(--border); border-radius: 12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+        <span style="font-size:13px; font-weight:700;" id="subCycleLabel">Текущий: Абонемент #1</span>
+        <button class="pill-btn" style="background:var(--green); color:#fff; border:none;" onclick="startNewSubscription()">🔄 Новый абонемент</button>
+      </div>
+      <div style="font-size:12px; color:var(--text-sec);">
+        Сбросит счётчик на 0 и начнёт нумерацию тренировок заново, сохранив старые в истории.
+      </div>
     </div>
 
     <div class="client-workouts-box" id="clientWorkoutsSection" style="display:none;">
@@ -947,21 +958,36 @@ function saveTask() {
     }
     container.innerHTML = state.clients.map(c => {
       const pct = Math.min(100, Math.round((c.used / Math.max(1, c.total)) * 100));
+      const left = c.total - c.used;
+      const cycle = c.cycle || 1;
+      
+      // Подсветка статуса абонемента
+      let badgeStyle = '';
+      let statusText = `${c.used} / ${c.total} трен.`;
+      if (left <= 0) {
+        badgeStyle = 'background: rgba(255, 59, 48, 0.15); color: #FF3B30;';
+        statusText = `Закончен (${c.used}/${c.total})`;
+      } else if (left === 1) {
+        badgeStyle = 'background: rgba(255, 149, 0, 0.15); color: #FF9500;';
+        statusText = `Осталась 1 (${c.used}/${c.total})`;
+      }
+
       return `
         <div class="client-card" onclick="openClientModal('${c.id}')">
           <div class="client-header">
-            <span class="client-name">${escapeHtml(c.name)}</span>
-            <span class="client-sub">${c.used} / ${c.total} трен.</span>
+            <span class="client-name">${escapeHtml(c.name)} <span style="font-size:12px; color:var(--text-sec); font-weight:500;">• Блок #${cycle}</span></span>
+            <span class="client-sub" style="${badgeStyle}">${statusText}</span>
           </div>
-         <div class="client-info">${escapeHtml(c.notes || 'Нет заметок по целям и особенностям')}</div>
-          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div class="client-info">${escapeHtml(c.notes || 'Нет заметок по целям и особенностям')}</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%; ${left <= 0 ? 'background:#FF3B30;' : ''}"></div></div>
         </div>
       `;
     }).join('');
   }
 
- function openClientModal(id = null) {
+function openClientModal(id = null) {
     const workoutsSection = document.getElementById('clientWorkoutsSection');
+    const renewBox = document.getElementById('renewSubBox');
     if (id) {
       const c = state.clients.find(x => x.id === id);
       document.getElementById('clientModalTitle').textContent = 'Карточка клиента';
@@ -973,6 +999,8 @@ function saveTask() {
       document.getElementById('deleteClientBtn').style.display = 'inline-flex';
       document.getElementById('saveClientBtn').style.gridColumn = 'span 1';
       
+      renewBox.style.display = 'block';
+      document.getElementById('subCycleLabel').textContent = `Текущий: Абонемент #${c.cycle || 1}`;
       workoutsSection.style.display = 'block';
       renderClientWorkouts(c.id);
     } else {
@@ -985,27 +1013,56 @@ function saveTask() {
       document.getElementById('deleteClientBtn').style.display = 'none';
       document.getElementById('saveClientBtn').style.gridColumn = 'span 2';
       
+      renewBox.style.display = 'none';
       workoutsSection.style.display = 'none';
     }
     document.getElementById('clientModal').classList.add('open');
   }
 
+  function startNewSubscription() {
+    const id = document.getElementById('clientId').value;
+    const c = state.clients.find(x => x.id === id);
+    if (!c) return;
+
+    const newTotalInput = prompt(`Новый абонемент для ${c.name}.\nСколько тренировок в новом пакете?`, c.total || 12);
+    if (newTotalInput === null) return; // Нажали Отмена
+    const newTotal = parseInt(newTotalInput, 10);
+    if (!newTotal || newTotal < 1) return alert('Укажите корректное количество тренировок');
+
+    const currentCycle = c.cycle || 1;
+    // Помечаем все текущие тренировки клиента как принадлежащие старому блоку, если у них ещё не проставлен блок
+    state.tasks.forEach(t => {
+      if (t.clientId === c.id && !t.cycle) {
+        t.cycle = currentCycle;
+      }
+    });
+
+    c.cycle = currentCycle + 1;
+    c.used = 0;
+    c.total = newTotal;
+
+    saveState();
+    openClientModal(c.id); // Обновляем открытую карточку
+    renderClients();
+    alert(`✅ Начат Абонемент #${c.cycle} (${newTotal} тренировок)!`);
+  }
+  
  function renderClientWorkouts(clientId) {
     const listEl = document.getElementById('clientWorkoutsList');
     const client = state.clients.find(c => c.id === clientId);
+    const currentCycle = client ? (client.cycle || 1) : 1;
     const total = client ? client.total : 12;
 
-    // 1. Берем все занятия клиента с тегом #тренировка и сортируем от старых к новым, чтобы присвоить номера по порядку
-      const chronologicalWorkouts = state.tasks
-      .filter(t => t.clientId === clientId)
+    // Нумеруем тренировки текущего активного абонемента
+    const activeWorkouts = state.tasks
+      .filter(t => t.clientId === clientId && (t.cycle || currentCycle) === currentCycle)
       .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.id.localeCompare(b.id));
 
     const workoutNumberMap = {};
-    chronologicalWorkouts.forEach((t, index) => {
+    activeWorkouts.forEach((t, index) => {
       workoutNumberMap[t.id] = index + 1;
     });
 
-    // 2. Сортируем все задачи клиента для отображения (свежие сверху)
     const tasks = state.tasks
       .filter(t => t.clientId === clientId)
       .sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id.localeCompare(a.id));
@@ -1016,10 +1073,13 @@ function saveTask() {
     }
 
     listEl.innerHTML = tasks.map(t => {
-      const num = workoutNumberMap[t.id];
-      const numBadge = num 
-        ? `<span style="background:var(--accent-soft); color:var(--accent); padding:2px 6px; border-radius:6px; font-size:11px; font-weight:700; margin-left:6px;">№${num} из ${total}</span>` 
-        : '';
+      const tCycle = t.cycle || currentCycle;
+      let numBadge = '';
+      if (tCycle === currentCycle && workoutNumberMap[t.id]) {
+        numBadge = `<span style="background:var(--accent-soft); color:var(--accent); padding:2px 6px; border-radius:6px; font-size:11px; font-weight:700; margin-left:6px;">№${workoutNumberMap[t.id]} из ${total}</span>`;
+      } else {
+        numBadge = `<span style="background:var(--input-bg); color:var(--text-sec); padding:2px 6px; border-radius:6px; font-size:11px; font-weight:600; margin-left:6px;">Блок #${tCycle}</span>`;
+      }
 
       return `
         <div class="mini-workout-item ${t.done ? 'done' : ''}" onclick="editClientWorkout('${t.id}')">
@@ -1034,7 +1094,6 @@ function saveTask() {
       `;
     }).join('');
   }
-
   function addWorkoutForCurrentClient() {
     const clientId = document.getElementById('clientId').value;
     if (!clientId) return;
@@ -1051,11 +1110,13 @@ function saveTask() {
     const name = document.getElementById('clientName').value.trim();
     if (!name) return alert('Введите имя клиента');
     const id = document.getElementById('clientId').value;
+    const existing = id ? state.clients.find(x => x.id === id) : null;
     const data = {
       id: id || Date.now().toString(),
       name,
       used: parseInt(document.getElementById('clientUsed').value || '0', 10),
       total: parseInt(document.getElementById('clientTotal').value || '12', 10),
+      cycle: existing ? (existing.cycle || 1) : 1,
       notes: document.getElementById('clientNotes').value
     };
     if (id) {
