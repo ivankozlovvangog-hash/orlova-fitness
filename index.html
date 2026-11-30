@@ -1026,28 +1026,49 @@ function saveTask() {
     document.getElementById('clientModal').classList.add('open');
   }
 
-  function renderClientWorkouts(clientId) {
+ function renderClientWorkouts(clientId) {
     const listEl = document.getElementById('clientWorkoutsList');
+    const client = state.clients.find(c => c.id === clientId);
+    const total = client ? client.total : 12;
+
+    // 1. Берем все занятия клиента с тегом #тренировка и сортируем от старых к новым, чтобы присвоить номера по порядку
+    const chronologicalWorkouts = state.tasks
+      .filter(t => t.clientId === clientId && t.tag === '#тренировка')
+      .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.id.localeCompare(b.id));
+
+    const workoutNumberMap = {};
+    chronologicalWorkouts.forEach((t, index) => {
+      workoutNumberMap[t.id] = index + 1;
+    });
+
+    // 2. Сортируем все задачи клиента для отображения (свежие сверху)
     const tasks = state.tasks
       .filter(t => t.clientId === clientId)
-      .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      .sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id.localeCompare(a.id));
 
     if (!tasks.length) {
       listEl.innerHTML = `<div style="font-size:13px; color:var(--text-sec); text-align:center; padding:10px 0;">Тренировок пока нет</div>`;
       return;
     }
 
-    listEl.innerHTML = tasks.map(t => `
-      <div class="mini-workout-item ${t.done ? 'done' : ''}" onclick="editClientWorkout('${t.id}')">
-        <div>
-          <strong>${escapeHtml(t.title)}</strong>
-          <div style="font-size:11px; color:var(--text-sec); margin-top:2px;">
-            ${t.date ? '📅 ' + t.date : 'Без даты'} ${t.time ? '⏰ ' + t.time : ''}
+    listEl.innerHTML = tasks.map(t => {
+      const num = workoutNumberMap[t.id];
+      const numBadge = num 
+        ? `<span style="background:var(--accent-soft); color:var(--accent); padding:2px 6px; border-radius:6px; font-size:11px; font-weight:700; margin-left:6px;">№${num} из ${total}</span>` 
+        : '';
+
+      return `
+        <div class="mini-workout-item ${t.done ? 'done' : ''}" onclick="editClientWorkout('${t.id}')">
+          <div>
+            <strong>${escapeHtml(t.title)}</strong>${numBadge}
+            <div style="font-size:11px; color:var(--text-sec); margin-top:3px;">
+              ${t.date ? '📅 ' + t.date : 'Без даты'} ${t.time ? '⏰ ' + t.time : ''}
+            </div>
           </div>
+          <span>${t.done ? '✅' : '➡️'}</span>
         </div>
-        <span>${t.done ? '✅' : '➡️'}</span>
-      </div>
-    `).join('');
+      `;
+    }).join('');
   }
 
   function addWorkoutForCurrentClient() {
