@@ -556,15 +556,7 @@
           <div class="stat-label">Все</div>
         </div>
       </div>
-
-      <div class="tags-wrap" id="tagFilters">
-        <div class="tag-chip active" data-tag="all" onclick="setTagFilter('all')">Все теги</div>
-        <div class="tag-chip" data-tag="#тренировка" onclick="setTagFilter('#тренировка')">#тренировка</div>
-        <div class="tag-chip" data-tag="#замеры" onclick="setTagFilter('#замеры')">#замеры</div>
-        <div class="tag-chip" data-tag="#онлайн" onclick="setTagFilter('#онлайн')">#онлайн</div>
-        <div class="tag-chip" data-tag="#оплата" onclick="setTagFilter('#оплата')">#оплата</div>
-      </div>
-
+   
       <div id="tasksList"></div>
     </section>
 
@@ -667,17 +659,7 @@
         <option value="">Без привязки к клиенту</option>
       </select>
     </div>
-    <div class="form-group">
-      <label class="form-label">Тег</label>
-      <div class="chip-select" id="taskTagSelect">
-        <div class="select-pill selected" data-val="#тренировка" onclick="selectPill('taskTagSelect', this)">#тренировка</div>
-        <div class="select-pill" data-val="#замеры" onclick="selectPill('taskTagSelect', this)">#замеры</div>
-        <div class="select-pill" data-val="#онлайн" onclick="selectPill('taskTagSelect', this)">#онлайн</div>
-        <div class="select-pill" data-val="#оплата" onclick="selectPill('taskTagSelect', this)">#оплата</div>
-        <div class="select-pill" data-val="" onclick="selectPill('taskTagSelect', this)">Без тега</div>
-      </div>
-    </div>
-       <div class="form-group">
+        <div class="form-group">
       <label class="form-label">🏋️‍♂️ План тренировки (подходы / веса)</label>
       <textarea class="form-textarea" id="taskPlan" placeholder="1. Приседания 4х12 (40 кг)&#10;2. Румынская тяга 4х12 (35 кг)"></textarea>
     </div>
@@ -881,7 +863,7 @@
     const t = state.tasks.find(x => x.id === id);
     if (!t) return;
     t.done = !t.done;
-     if (t.tag === '#тренировка' && t.clientId) {
+     if (t.clientId) {
       const c = state.clients.find(x => x.id === t.clientId);
       if (c) {
         if (t.done && c.used < c.total) c.used += 1;
@@ -906,8 +888,7 @@
       document.getElementById('taskClient').value = t.clientId || '';
       document.getElementById('taskPlan').value = t.plan || '';
       document.getElementById('taskNotes').value = t.notes || '';
-      setPillValue('taskTagSelect', t.tag || '');
-           document.getElementById('deleteTaskBtn').style.display = 'inline-flex';
+                document.getElementById('deleteTaskBtn').style.display = 'inline-flex';
       document.getElementById('saveTaskBtn').style.gridColumn = 'span 1';
     } else {
       document.getElementById('taskModalTitle').textContent = 'Новая тренировка / задача';
@@ -917,8 +898,7 @@
       document.getElementById('taskClient').value = '';
       document.getElementById('taskPlan').value = '';
       document.getElementById('taskNotes').value = '';
-      setPillValue('taskTagSelect', '#тренировка');
-           document.getElementById('deleteTaskBtn').style.display = 'none';
+                document.getElementById('deleteTaskBtn').style.display = 'none';
       document.getElementById('saveTaskBtn').style.gridColumn = 'span 2';
     }
     document.getElementById('taskModal').classList.add('open');
@@ -927,11 +907,8 @@
 function saveTask() {
     const id = document.getElementById('taskId').value;
     const clientId = document.getElementById('taskClient').value;
-    const tag = getPillValue('taskTagSelect');
     const client = state.clients.find(c => c.id === clientId);
-    
-    // Автоматически формируем заголовок из тега или имени клиента для списков
-    const autoTitle = tag ? tag.replace('#', '').replace(/^./, s => s.toUpperCase()) : (client ? `Занятие: ${client.name}` : 'Тренировка');
+    const autoTitle = client ? `Тренировка: ${client.name}` : 'Тренировка';
 
     const data = {
       id: id || Date.now().toString(),
@@ -939,8 +916,7 @@ function saveTask() {
       date: document.getElementById('taskDate').value,
       time: document.getElementById('taskTime').value,
       clientId,
-      tag,
-           plan: document.getElementById('taskPlan').value,
+      plan: document.getElementById('taskPlan').value,
       notes: document.getElementById('taskNotes').value,
       done: id ? (state.tasks.find(x => x.id === id)?.done || false) : false
     };
@@ -1020,8 +996,8 @@ function saveTask() {
     const total = client ? client.total : 12;
 
     // 1. Берем все занятия клиента с тегом #тренировка и сортируем от старых к новым, чтобы присвоить номера по порядку
-    const chronologicalWorkouts = state.tasks
-      .filter(t => t.clientId === clientId && t.tag === '#тренировка')
+      const chronologicalWorkouts = state.tasks
+      .filter(t => t.clientId === clientId)
       .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.id.localeCompare(b.id));
 
     const workoutNumberMap = {};
@@ -1065,7 +1041,6 @@ function saveTask() {
     closeModal('clientModal');
     openTaskModal();
     document.getElementById('taskClient').value = clientId;
-    setPillValue('taskTagSelect', '#тренировка');
   }
 
   function editClientWorkout(taskId) {
@@ -1106,10 +1081,9 @@ function saveTask() {
     document.getElementById('templatesModal').classList.add('open');
   }
 
-  function applyTemplate(title, tag, plan) {
+ function applyTemplate(title, tag, plan) {
     closeModal('templatesModal');
     openTaskModal();
-      setPillValue('taskTagSelect', tag);
     document.getElementById('taskPlan').value = plan;
   }
 
