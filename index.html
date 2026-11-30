@@ -493,6 +493,34 @@
     line-height: 1.5;
   }
   .guide-list li { margin-bottom: 6px; }
+
+   .client-workouts-box {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 0.5px solid var(--border);
+  }
+  .client-workouts-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .mini-workout-item {
+    background: var(--card);
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .mini-workout-item.done {
+    opacity: 0.6;
+    text-decoration: line-through;
+  }
 </style>
 </head>
 <body>
@@ -556,10 +584,10 @@
         <div class="timer-display" id="timerDisplay">01:30</div>
         <div class="timer-sub" id="timerLabel">Отдых 90 сек</div>
         <div class="preset-row">
-          <button class="preset-btn" onclick="setTimer(45, 'Отдых 45 сек')">45с</button>
-          <button class="preset-btn" onclick="setTimer(60, 'Отдых 1 мин')">1м</button>
-          <button class="preset-btn active" onclick="setTimer(90, 'Отдых 90 сек')">1.5м</button>
-          <button class="preset-btn" onclick="setTimer(120, 'Отдых 2 мин')">2м</button>
+         <button class="preset-btn" onclick="setTimer(45, 'Отдых 45 сек', this)">45с</button>
+        <button class="preset-btn" onclick="setTimer(60, 'Отдых 1 мин', this)">1м</button>
+<button class="preset-btn active" onclick="setTimer(90, 'Отдых 90 сек', this)">1.5м</button>
+<button class="preset-btn" onclick="setTimer(120, 'Отдых 2 мин', this)">2м</button>
         </div>
         <div class="btn-row">
           <button class="btn btn-primary" id="timerStartBtn" onclick="toggleTimer()">▶ Старт</button>
@@ -706,9 +734,21 @@
       <label class="form-label">Цель, травмы, норма КБЖУ</label>
       <textarea class="form-textarea" id="clientNotes" placeholder="Цель: снижение веса. КБЖУ: 1650 ккал (Б 120 / Ж 55 / У 170)."></textarea>
     </div>
+
     <div class="btn-row" style="margin-top: 16px;">
       <button class="btn btn-danger" id="deleteClientBtn" onclick="deleteClient()" style="display:none;">Удалить</button>
       <button class="btn btn-primary" style="grid-column: span 2;" id="saveClientBtn" onclick="saveClient()">Сохранить клиента</button>
+    </div>
+
+    <div class="client-workouts-box" id="clientWorkoutsSection" style="display:none;">
+      <div class="client-workouts-header">
+        <span class="form-label" style="margin:0;">🏋️‍♂️ Тренировки клиента</span>
+        <button class="pill-btn" style="background:var(--accent); color:#fff; border:none;" onclick="addWorkoutForCurrentClient()">＋ Тренировка</button>
+      </div>
+      <div id="clientWorkoutsList"></div>
+    </div>
+  </div>
+</div>
     </div>
   </div>
 </div>
@@ -767,7 +807,11 @@
   }
 
   function todayStr() {
-    return new Date().toISOString().split('T')[0];
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
   }
 
   function switchView(view) {
@@ -814,7 +858,6 @@
     const activeTasks = state.tasks.filter(t => !t.done);
     document.getElementById('count-today').textContent = activeTasks.filter(t => t.date === today).length;
     document.getElementById('count-week').textContent = activeTasks.filter(t => t.date && t.date >= today && t.date <= weekStr).length;
-    document.getElementById('count-inbox').textContent = activeTasks.filter(t => !t.date).length;
     document.getElementById('count-all').textContent = activeTasks.length;
 
     let filtered = state.tasks.filter(t => {
@@ -860,9 +903,12 @@
     const t = state.tasks.find(x => x.id === id);
     if (!t) return;
     t.done = !t.done;
-    if (t.done && t.tag === '#тренировка' && t.clientId) {
+     if (t.tag === '#тренировка' && t.clientId) {
       const c = state.clients.find(x => x.id === t.clientId);
-      if (c && c.used < c.total) c.used += 1;
+      if (c) {
+        if (t.done && c.used < c.total) c.used += 1;
+        if (!t.done && c.used > 0) c.used -= 1;
+      }
     }
     saveState();
     renderTasks();
@@ -960,7 +1006,8 @@
     }).join('');
   }
 
-  function openClientModal(id = null) {
+ function openClientModal(id = null) {
+    const workoutsSection = document.getElementById('clientWorkoutsSection');
     if (id) {
       const c = state.clients.find(x => x.id === id);
       document.getElementById('clientModalTitle').textContent = 'Карточка клиента';
@@ -971,6 +1018,9 @@
       document.getElementById('clientNotes').value = c.notes || '';
       document.getElementById('deleteClientBtn').style.display = 'inline-flex';
       document.getElementById('saveClientBtn').style.gridColumn = 'span 1';
+      
+      workoutsSection.style.display = 'block';
+      renderClientWorkouts(c.id);
     } else {
       document.getElementById('clientModalTitle').textContent = 'Новый клиент';
       document.getElementById('clientId').value = '';
@@ -980,10 +1030,49 @@
       document.getElementById('clientNotes').value = '';
       document.getElementById('deleteClientBtn').style.display = 'none';
       document.getElementById('saveClientBtn').style.gridColumn = 'span 2';
+      
+      workoutsSection.style.display = 'none';
     }
     document.getElementById('clientModal').classList.add('open');
   }
 
+  function renderClientWorkouts(clientId) {
+    const listEl = document.getElementById('clientWorkoutsList');
+    const tasks = state.tasks
+      .filter(t => t.clientId === clientId)
+      .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+    if (!tasks.length) {
+      listEl.innerHTML = `<div style="font-size:13px; color:var(--text-sec); text-align:center; padding:10px 0;">Тренировок пока нет</div>`;
+      return;
+    }
+
+    listEl.innerHTML = tasks.map(t => `
+      <div class="mini-workout-item ${t.done ? 'done' : ''}" onclick="editClientWorkout('${t.id}')">
+        <div>
+          <strong>${escapeHtml(t.title)}</strong>
+          <div style="font-size:11px; color:var(--text-sec); margin-top:2px;">
+            ${t.date ? '📅 ' + t.date : 'Без даты'} ${t.time ? '⏰ ' + t.time : ''}
+          </div>
+        </div>
+        <span>${t.done ? '✅' : '➡️'}</span>
+      </div>
+    `).join('');
+  }
+
+  function addWorkoutForCurrentClient() {
+    const clientId = document.getElementById('clientId').value;
+    if (!clientId) return;
+    closeModal('clientModal');
+    openTaskModal();
+    document.getElementById('taskClient').value = clientId;
+    setPillValue('taskTagSelect', '#тренировка');
+  }
+
+  function editClientWorkout(taskId) {
+    closeModal('clientModal');
+    openTaskModal(taskId);
+  }
   function saveClient() {
     const name = document.getElementById('clientName').value.trim();
     if (!name) return alert('Введите имя клиента');
@@ -1036,7 +1125,7 @@
     return `${m}:${s}`;
   }
 
-  function setTimer(sec, label) {
+  function setTimer(sec, label, btn = null) {
     clearInterval(timerInterval);
     timerInterval = null;
     timerDefault = sec;
@@ -1045,6 +1134,7 @@
     document.getElementById('timerLabel').textContent = label;
     document.getElementById('timerStartBtn').textContent = '▶ Старт';
     document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
   }
 
   function toggleTimer() {
